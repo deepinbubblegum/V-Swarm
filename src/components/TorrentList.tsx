@@ -86,6 +86,8 @@ export default function TorrentList() {
   const [torrents, setTorrents] = useState<Torrent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     fetchTorrents()
@@ -94,11 +96,23 @@ export default function TorrentList() {
       .finally(() => setLoading(false));
   }, []);
 
+  useEffect(() => {
+    if (toast) {
+      const timer = setTimeout(() => setToast(null), 3000);
+      return () => clearTimeout(timer);
+    }
+  }, [toast]);
+
   async function handlePlay(torrent: Torrent) {
+    setPlayingId(torrent.id);
     try {
-      await invoke("play_torrent", { torrentId: torrent.id, magnetUri: torrent.magnetUri });
+      await invoke<string>("stream_torrent", { infoHash: torrent.id });
+      setToast(`Playing: ${torrent.title}`);
     } catch (err) {
       console.error("Failed to play torrent:", err);
+      setToast(`Error: ${err}`);
+    } finally {
+      setPlayingId(null);
     }
   }
 
@@ -199,16 +213,33 @@ export default function TorrentList() {
                     {/* Play button */}
                     <button
                       onClick={() => handlePlay(torrent)}
-                      className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-cyan-500 to-cyan-600 hover:from-cyan-400 hover:to-cyan-500 flex items-center justify-center transition-all duration-200 shadow-lg shadow-cyan-500/30 hover:shadow-cyan-400/40 hover:scale-105 active:scale-95"
+                      disabled={playingId === torrent.id}
+                      className="flex-shrink-0 w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-gradient-to-br from-cyan-500 to-cyan-600 hover:from-cyan-400 hover:to-cyan-500 flex items-center justify-center transition-all duration-200 shadow-lg shadow-cyan-500/30 hover:shadow-cyan-400/40 hover:scale-105 active:scale-95 disabled:opacity-50"
                     >
-                      <svg className="w-4 h-4 sm:w-5 sm:h-5 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M8 5v14l11-7z" />
-                      </svg>
+                      {playingId === torrent.id ? (
+                        <svg className="w-4 h-4 sm:w-5 sm:h-5 text-white animate-spin" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                        </svg>
+                      ) : (
+                        <svg className="w-4 h-4 sm:w-5 sm:h-5 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+                          <path d="M8 5v14l11-7z" />
+                        </svg>
+                      )}
                     </button>
                   </div>
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* Toast notification */}
+      {toast && (
+        <div className="fixed bottom-6 left-4 right-4 z-50">
+          <div className="bg-gray-900 border border-gray-700 text-white text-sm px-4 py-3 rounded-xl shadow-lg text-center">
+            {toast}
           </div>
         </div>
       )}

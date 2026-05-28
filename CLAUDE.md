@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Name:** V-Swarm
 - **Type:** Mobile Android application for streaming video torrents sequentially
 - **Stack:** Tauri v2, Rust (backend), React 19 + TypeScript (frontend), Tailwind CSS v4, Vite 7
-- **External API:** Bitmagnet GraphQL at `http://127.0.0.1:3333/graphql`
+- **External API:** Bitmagnet GraphQL at `https://bitmagnet.hyperzens.com/graphql`
 
 ## Development Commands
 
@@ -33,6 +33,7 @@ npm run tauri <command>  # android dev, android build, build, etc.
 - Tailwind CSS v4 via `@tailwindcss/vite` plugin
 - Tauri IPC via `@tauri-apps/api/core` `invoke()` for Rust communication
 - Entry: `src/main.tsx` → `src/App.tsx`
+- Components: `src/components/`
 
 ### Backend (`src-tauri/`)
 - **Rust library** (`src-tauri/src/lib.rs`): Tauri app builder, commands registered via `#[tauri::command]`
@@ -55,10 +56,27 @@ await invoke("command_name", { param: value });
 
 When querying Bitmagnet for torrents, use this structure:
 ```graphql
-search(input: {
-  facets: { contentType: { filter: xxx } },
-  orderBy: [{ field: seeders, descending: true }]
-})
+{
+  torrentContent {
+    search(input: {
+      facets: {
+        contentType: { filter: xxx }
+      },
+      orderBy: [{ field: seeders, descending: true }]
+    }) {
+      items {
+        torrent {
+          name
+          size
+          infoHash
+          seeders
+          leechers
+          magnetUri
+        }
+      }
+    }
+  }
+}
 ```
 
 ## Key Files
@@ -71,6 +89,7 @@ search(input: {
 | `src-tauri/Cargo.toml` | Rust dependencies |
 | `vite.config.ts` | Vite + Tailwind configuration |
 | `src/App.tsx` | Main React component |
+| `src/components/TorrentList.tsx` | Torrent list UI component |
 
 ## IDE Setup
 
